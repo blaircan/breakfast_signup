@@ -29,3 +29,10 @@ venv/
 
 # Logs
 *.log
+
+# Accidental downloads / media
+*.jpg
+*.jpeg
+*.png
+*.webp
+!**/assets/**

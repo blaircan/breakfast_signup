@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin · Seminary Breakfast Signup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            seminary: {
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a5f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- Login -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <p class="text-xs font-medium uppercase tracking-wide text-slate-500 mb-1">Private</p>
+      <h1 class="text-xl font-bold text-seminary-900">Admin login</h1>
+      <p class="mt-2 text-sm text-slate-500">
+        View who signed up for each Friday. Not linked from the public page.
+      </p>
+      <form id="login-form" class="mt-6 space-y-4">
+        <div>
+          <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input
+            type="password"
+            id="password"
+            required
+            autocomplete="current-password"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-600 focus:border-seminary-600"
+            placeholder="Admin password"
+          />
+        </div>
+        <p id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 transition"
+        >
+          Sign in
+        </button>
+      </form>
+      <p class="mt-4 text-center text-sm">
+        <a href="/" class="text-seminary-600 hover:underline">← Public signup page</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dash-view" class="hidden">
+    <header class="bg-seminary-900 text-white">
+      <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-sm text-blue-100">Seminary Breakfast · Bentonville West</p>
+          <h1 class="text-xl sm:text-2xl font-bold">Signup roster</h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="btn-refresh"
+            class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium transition"
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            id="btn-logout"
+            class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium transition"
+          >
+            Log out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      <div class="flex flex-wrap gap-3 text-sm">
+        <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+          <span class="text-slate-500">Available:</span>
+          <span id="stat-available" class="font-semibold text-emerald-700 ml-1">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+          <span class="text-slate-500">Taken:</span>
+          <span id="stat-taken" class="font-semibold text-slate-700 ml-1">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+          <span class="text-slate-500">Total:</span>
+          <span id="stat-total" class="font-semibold text-seminary-900 ml-1">—</span>
+        </div>
+      </div>
+
+      <p id="dash-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></p>
+      <p id="dash-msg" class="hidden text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-4 py-3"></p>
+
+      <!-- Desktop / wide table -->
+      <div class="hidden md:block bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">Date</th>
+                <th class="px-4 py-3 font-semibold">Status</th>
+                <th class="px-4 py-3 font-semibold">Parent</th>
+                <th class="px-4 py-3 font-semibold">Student</th>
+                <th class="px-4 py-3 font-semibold">Email</th>
+                <th class="px-4 py-3 font-semibold">Phone</th>
+                <th class="px-4 py-3 font-semibold">Notes</th>
+                <th class="px-4 py-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile cards -->
+      <div id="card-list" class="md:hidden space-y-3"></div>
+    </main>
+  </div>
+
+  <script>
+    const loginView = document.getElementById('login-view');
+    const dashView = document.getElementById('dash-view');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const dashError = document.getElementById('dash-error');
+    const dashMsg = document.getElementById('dash-msg');
+    const tableBody = document.getElementById('table-body');
+    const cardList = document.getElementById('card-list');
+
+    const dateFormatter = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'America/Chicago',
+    });
+
+    function formatDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return dateFormatter.format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function showLogin() {
+      loginView.classList.remove('hidden');
+      dashView.classList.add('hidden');
+    }
+
+    function showDash() {
+      loginView.classList.add('hidden');
+      dashView.classList.remove('hidden');
+    }
+
+    function flashMsg(text) {
+      dashMsg.textContent = text;
+      dashMsg.classList.remove('hidden');
+      setTimeout(() => dashMsg.classList.add('hidden'), 4000);
+    }
+
+    async function checkSession() {
+      const res = await fetch('/api/admin/me', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      return Boolean(data.admin);
+    }
+
+    async function loadRoster() {
+      dashError.classList.add('hidden');
+      const res = await fetch('/api/admin/signups', { credentials: 'same-origin' });
+      if (res.status === 401) {
+        showLogin();
+        return;
+      }
+      if (!res.ok) {
+        dashError.textContent = 'Could not load signups.';
+        dashError.classList.remove('hidden');
+        return;
+      }
+      const data = await res.json();
+      renderRows(data.rows || []);
+    }
+
+    function renderRows(rows) {
+      let taken = 0;
+      const total = rows.length;
+      rows.forEach((r) => { if (r.status === 'taken') taken += 1; });
+      document.getElementById('stat-total').textContent = String(total);
+      document.getElementById('stat-taken').textContent = String(taken);
+      document.getElementById('stat-available').textContent = String(total - taken);
+
+      tableBody.innerHTML = rows.map((r) => {
+        const isTaken = r.status === 'taken';
+        const statusBadge = isTaken
+          ? '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700">Taken</span>'
+          : '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Open</span>';
+        const clearBtn = isTaken
+          ? `<button type="button" data-clear="${escapeHtml(r.date)}" class="text-red-600 hover:text-red-800 font-medium text-xs">Clear</button>`
+          : '<span class="text-slate-300">—</span>';
+        const rowBg = isTaken ? 'bg-white' : 'bg-slate-50/60';
+        return `
+          <tr class="${rowBg}">
+            <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(formatDate(r.date))}</td>
+            <td class="px-4 py-3">${statusBadge}</td>
+            <td class="px-4 py-3">${escapeHtml(r.parentName) || '—'}</td>
+            <td class="px-4 py-3">${escapeHtml(r.studentName) || '—'}</td>
+            <td class="px-4 py-3">
+              ${r.email ? `<a class="text-seminary-600 hover:underline" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>` : '—'}
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(r.phone) || '—'}</td>
+            <td class="px-4 py-3 max-w-xs truncate" title="${escapeHtml(r.notes)}">${escapeHtml(r.notes) || '—'}</td>
+            <td class="px-4 py-3 text-right">${clearBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      cardList.innerHTML = rows.map((r) => {
+        const isTaken = r.status === 'taken';
+        if (!isTaken) {
+          return `
+            <article class="bg-white border border-slate-200 rounded-xl p-4">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-medium">${escapeHtml(formatDate(r.date))}</p>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Open</span>
+              </div>
+            </article>
+          `;
+        }
+        return `
+          <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-medium">${escapeHtml(formatDate(r.date))}</p>
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Taken</span>
+            </div>
+            <dl class="text-sm space-y-1 text-slate-600">
+              <div><span class="text-slate-400">Parent:</span> ${escapeHtml(r.parentName) || '—'}</div>
+              <div><span class="text-slate-400">Student:</span> ${escapeHtml(r.studentName) || '—'}</div>
+              <div><span class="text-slate-400">Email:</span> ${
+                r.email
+                  ? `<a class="text-seminary-600" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>`
+                  : '—'
+              }</div>
+              <div><span class="text-slate-400">Phone:</span> ${escapeHtml(r.phone) || '—'}</div>
+              <div><span class="text-slate-400">Notes:</span> ${escapeHtml(r.notes) || '—'}</div>
+            </dl>
+            <button type="button" data-clear="${escapeHtml(r.date)}" class="mt-1 text-sm text-red-600 font-medium">
+              Clear this date
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function clearDate(dateISO) {
+      const label = formatDate(dateISO);
+      if (!confirm(`Clear signup for ${label}? That Friday will become available again.`)) return;
+      const res = await fetch(`/api/admin/signups/${encodeURIComponent(dateISO)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) {
+        showLogin();
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        dashError.textContent = data.error || 'Could not clear that date.';
+        dashError.classList.remove('hidden');
+        return;
+      }
+      flashMsg(`Cleared ${label}.`);
+      await loadRoster();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+      const password = document.getElementById('password').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        loginError.textContent = data.error || 'Login failed.';
+        loginError.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('password').value = '';
+      showDash();
+      await loadRoster();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+      showLogin();
+    });
+
+    document.getElementById('btn-refresh').addEventListener('click', () => loadRoster());
+
+    document.body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-clear]');
+      if (!btn) return;
+      clearDate(btn.getAttribute('data-clear'));
+    });
+
+    (async function boot() {
+      try {
+        if (await checkSession()) {
+          showDash();
+          await loadRoster();
+        } else {
+          showLogin();
+        }
+      } catch {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

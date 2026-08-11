@@ -72,6 +72,9 @@
       </ul>
     </section>
 
+    <!-- Load error -->
+    <div id="load-error" class="hidden mb-6 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></div>
+
     <!-- Stats bar -->
     <div class="flex flex-wrap gap-3 mb-6 text-sm">
       <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
@@ -92,7 +95,7 @@
     <section>
       <h2 class="text-lg font-semibold text-seminary-900 mb-4">Available Fridays</h2>
       <div id="date-list" class="grid gap-3 sm:grid-cols-2">
-        <!-- Cards injected by JS -->
+        <p class="text-slate-500 text-sm col-span-full">Loading dates…</p>
       </div>
     </section>
   </main>
@@ -140,7 +143,6 @@
           </button>
         </div>
 
-        <!-- Form -->
         <form id="signup-form" class="px-5 py-5 space-y-4">
           <input type="hidden" id="form-date" name="date" />
 
@@ -153,6 +155,7 @@
               id="parentName"
               name="parentName"
               required
+              maxlength="120"
               autocomplete="name"
               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
               placeholder="Your full name"
@@ -168,6 +171,7 @@
               id="email"
               name="email"
               required
+              maxlength="200"
               autocomplete="email"
               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
               placeholder="you@example.com"
@@ -182,6 +186,7 @@
               type="tel"
               id="phone"
               name="phone"
+              maxlength="40"
               autocomplete="tel"
               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
               placeholder="(479) 555-0100"
@@ -197,6 +202,7 @@
               id="studentName"
               name="studentName"
               required
+              maxlength="120"
               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
               placeholder="Your student’s name"
             />
@@ -210,6 +216,7 @@
               id="notes"
               name="notes"
               rows="3"
+              maxlength="1000"
               class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500 resize-y"
               placeholder="e.g. muffins and orange juice"
             ></textarea>
@@ -228,14 +235,13 @@
             <button
               type="submit"
               id="submit-btn"
-              class="w-full sm:flex-1 px-4 py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition"
+              class="w-full sm:flex-1 px-4 py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition disabled:opacity-60"
             >
               Confirm signup
             </button>
           </div>
         </form>
 
-        <!-- Success state (hidden by default) -->
         <div id="success-state" class="hidden px-5 py-8 text-center">
           <div class="mx-auto w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-4">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
@@ -258,122 +264,81 @@
 
   <script>
     // ─────────────────────────────────────────────────────────────
-    // AVAILABLE DATES (hard-coded — Bentonville West HS 2026–2027
-    // white / regular student instructional Fridays only)
-    // ─────────────────────────────────────────────────────────────
-    const AVAILABLE_DATES = [
-      '2026-08-21',
-      '2026-08-28',
-      '2026-09-04',
-      '2026-09-11',
-      '2026-09-18',
-      '2026-09-25',
-      '2026-10-02',
-      '2026-10-09',
-      '2026-10-23',
-      '2026-10-30',
-      '2026-11-06',
-      '2026-11-13',
-      '2026-11-20',
-      '2026-12-04',
-      '2026-12-11',
-      '2026-12-18',
-      '2027-01-08',
-      '2027-01-15',
-      '2027-01-22',
-      '2027-01-29',
-      '2027-02-05',
-      '2027-02-12',
-      '2027-02-19',
-      '2027-02-26',
-      '2027-03-05',
-      '2027-03-12',
-      '2027-03-19',
-      '2027-04-02',
-      '2027-04-09',
-      '2027-04-16',
-      '2027-04-30',
-      '2027-05-07',
-      '2027-05-14',
-    ];
-
-    // ─────────────────────────────────────────────────────────────
-    // DATA LAYER — localStorage
-    // Swap this module later for Supabase / Firebase / VPS API
-    // without changing UI code. Keep the same function signatures.
-    // Storage shape: { [dateISO]: { parentName, email, phone, studentName, notes, signedUpAt } }
-    // Key: seminaryBreakfastSignups
+    // DATA LAYER — server API (shared JSON on the VPS)
+    // Public responses never include parent contact details.
     // ─────────────────────────────────────────────────────────────
     const Storage = (() => {
-      const KEY = 'seminaryBreakfastSignups';
+      let availableDates = [];
+      let takenSet = new Set();
 
-      function load() {
-        try {
-          const raw = localStorage.getItem(KEY);
-          if (!raw) return {};
-          const data = JSON.parse(raw);
-          return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-        } catch {
-          return {};
-        }
+      async function refresh() {
+        const res = await fetch('/api/status', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('Could not load signup status from the server.');
+        const data = await res.json();
+        availableDates = Array.isArray(data.availableDates) ? data.availableDates : [];
+        takenSet = new Set(Array.isArray(data.takenDates) ? data.takenDates : []);
+        return { availableDates, takenSet };
       }
 
-      function save(all) {
-        localStorage.setItem(KEY, JSON.stringify(all));
+      function getAvailableDates() {
+        return availableDates;
       }
 
-      /** @returns {Record<string, object>} all signups keyed by date ISO */
-      function getAll() {
-        return load();
-      }
-
-      /** @returns {object|null} signup for date, or null */
-      function getByDate(dateISO) {
-        const all = load();
-        return all[dateISO] || null;
+      function isTaken(dateISO) {
+        return takenSet.has(dateISO);
       }
 
       /**
-       * Claim a date. Returns { ok: true, signup } or { ok: false, error }.
-       * Enforces one-family-per-date.
+       * Claim a date via POST /api/signup.
+       * Returns { ok: true } or { ok: false, error }.
        */
-      function claim(dateISO, signup) {
-        if (!AVAILABLE_DATES.includes(dateISO)) {
-          return { ok: false, error: 'That date is not an available breakfast Friday.' };
+      async function claim(dateISO, signup) {
+        try {
+          const res = await fetch('/api/signup', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              date: dateISO,
+              parentName: signup.parentName,
+              email: signup.email,
+              phone: signup.phone,
+              studentName: signup.studentName,
+              notes: signup.notes,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            return {
+              ok: false,
+              error: data.error || 'Signup failed. Please try again.',
+            };
+          }
+          takenSet.add(dateISO);
+          return { ok: true };
+        } catch {
+          return {
+            ok: false,
+            error: 'Network error. Please check your connection and try again.',
+          };
         }
-        const all = load();
-        if (all[dateISO]) {
-          return { ok: false, error: 'This Friday was just claimed by someone else. Please pick another date.' };
-        }
-        const record = {
-          parentName: String(signup.parentName || '').trim(),
-          email: String(signup.email || '').trim(),
-          phone: String(signup.phone || '').trim(),
-          studentName: String(signup.studentName || '').trim(),
-          notes: String(signup.notes || '').trim(),
-          signedUpAt: new Date().toISOString(),
-        };
-        if (!record.parentName || !record.email || !record.studentName) {
-          return { ok: false, error: 'Please fill in all required fields.' };
-        }
-        all[dateISO] = record;
-        save(all);
-        return { ok: true, signup: record };
       }
 
-      return { getAll, getByDate, claim };
+      return { refresh, getAvailableDates, isTaken, claim };
     })();
 
     // ─────────────────────────────────────────────────────────────
     // UI
     // ─────────────────────────────────────────────────────────────
     const dateListEl = document.getElementById('date-list');
+    const loadErrorEl = document.getElementById('load-error');
     const modalBackdrop = document.getElementById('modal-backdrop');
     const form = document.getElementById('signup-form');
     const successState = document.getElementById('success-state');
     const formError = document.getElementById('form-error');
     const modalDateLabel = document.getElementById('modal-date-label');
     const formDateInput = document.getElementById('form-date');
+    const submitBtn = document.getElementById('submit-btn');
 
     const dateFormatter = new Intl.DateTimeFormat('en-US', {
       weekday: 'long',
@@ -383,9 +348,7 @@
       timeZone: 'America/Chicago',
     });
 
-    /** Format YYYY-MM-DD as “Friday, August 21, 2026” (Central) */
     function formatDate(iso) {
-      // Noon UTC avoids off-by-one near timezone edges for calendar dates
       const [y, m, d] = iso.split('-').map(Number);
       const date = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
       return dateFormatter.format(date);
@@ -397,22 +360,23 @@
       return div.innerHTML;
     }
 
-    function updateStats(signups) {
-      const total = AVAILABLE_DATES.length;
-      const taken = AVAILABLE_DATES.filter((d) => signups[d]).length;
+    function updateStats(dates, takenCount) {
+      const total = dates.length;
       document.getElementById('stat-total').textContent = String(total);
-      document.getElementById('stat-taken').textContent = String(taken);
-      document.getElementById('stat-available').textContent = String(total - taken);
+      document.getElementById('stat-taken').textContent = String(takenCount);
+      document.getElementById('stat-available').textContent = String(total - takenCount);
     }
 
     function renderList() {
-      const signups = Storage.getAll();
-      updateStats(signups);
+      const dates = Storage.getAvailableDates();
+      let takenCount = 0;
 
-      dateListEl.innerHTML = AVAILABLE_DATES.map((iso) => {
-        const signup = signups[iso];
+      dateListEl.innerHTML = dates.map((iso) => {
+        const taken = Storage.isTaken(iso);
+        if (taken) takenCount += 1;
         const label = formatDate(iso);
-        if (signup) {
+        if (taken) {
+          // Public only sees that the date is taken — no parent names.
           return `
             <article class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 opacity-90">
               <div class="min-w-0">
@@ -420,7 +384,7 @@
                 <p class="mt-1 text-sm text-slate-500">
                   <span class="inline-flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-                    Taken by ${escapeHtml(signup.parentName)}
+                    Taken
                   </span>
                 </p>
               </div>
@@ -451,6 +415,8 @@
           </article>
         `;
       }).join('');
+
+      updateStats(dates, takenCount);
     }
 
     function openModal(dateISO) {
@@ -462,6 +428,7 @@
       successState.classList.add('hidden');
       formError.classList.add('hidden');
       formError.textContent = '';
+      submitBtn.disabled = false;
       modalBackdrop.classList.remove('hidden');
       modalBackdrop.setAttribute('aria-hidden', 'false');
       document.body.classList.add('modal-open');
@@ -474,42 +441,36 @@
       document.body.classList.remove('modal-open');
     }
 
-    function showSuccess(dateISO, parentName) {
+    function showSuccess(dateISO) {
       form.classList.add('hidden');
       successState.classList.remove('hidden');
       document.getElementById('success-message').textContent =
-        `${parentName} is signed up for ${formatDate(dateISO)}. Thank you for feeding the class!`;
+        `You’re signed up for ${formatDate(dateISO)}. Thank you for feeding the class!`;
     }
 
-    // Event: open signup
     dateListEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-signup-date]');
       if (!btn) return;
       const dateISO = btn.getAttribute('data-signup-date');
-      if (Storage.getByDate(dateISO)) {
+      if (Storage.isTaken(dateISO)) {
         renderList();
         return;
       }
       openModal(dateISO);
     });
 
-    // Event: close modal
     modalBackdrop.addEventListener('click', (e) => {
-      if (e.target.closest('[data-close-modal]')) {
-        closeModal();
-      }
+      if (e.target.closest('[data-close-modal]')) closeModal();
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) {
-        closeModal();
-      }
+      if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) closeModal();
     });
 
-    // Event: submit form
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       formError.classList.add('hidden');
+      submitBtn.disabled = true;
 
       const dateISO = formDateInput.value;
       const payload = {
@@ -520,22 +481,39 @@
         notes: document.getElementById('notes').value,
       };
 
-      const result = Storage.claim(dateISO, payload);
+      const result = await Storage.claim(dateISO, payload);
       if (!result.ok) {
         formError.textContent = result.error;
         formError.classList.remove('hidden');
-        if (result.error.includes('claimed')) {
+        submitBtn.disabled = false;
+        if (/claimed|already/i.test(result.error || '')) {
+          await Storage.refresh().catch(() => {});
           renderList();
         }
         return;
       }
 
       renderList();
-      showSuccess(dateISO, result.signup.parentName);
+      showSuccess(dateISO);
+      submitBtn.disabled = false;
     });
 
-    // Boot
-    renderList();
+    async function boot() {
+      try {
+        await Storage.refresh();
+        loadErrorEl.classList.add('hidden');
+        renderList();
+      } catch (err) {
+        loadErrorEl.textContent =
+          (err && err.message) ||
+          'Could not load the signup board. Please refresh the page.';
+        loadErrorEl.classList.remove('hidden');
+        dateListEl.innerHTML =
+          '<p class="text-slate-500 text-sm col-span-full">Unable to load dates.</p>';
+      }
+    }
+
+    boot();
   </script>
 </body>
 </html>

@@ -10,10 +10,22 @@ desktop.ini
 *.swo
 *~
 
-# Local env / secrets (for future backend)
+# Local env / secrets
 .env
 .env.*
 !.env.example
+
+# Signup data (private — never publish)
+data/signups.json
+data/signups.json.tmp
+data/*.json
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
 # Logs
 *.log

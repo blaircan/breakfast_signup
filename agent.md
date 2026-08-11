@@ -12,6 +12,8 @@ Parents sign up to **bring breakfast for the class on Fridays**. This app is a s
 
 Audience: parents/guardians (phones and desktops). Tone should stay **clean, professional, and family-friendly**.
 
+**Privacy:** The public page only shows whether a Friday is **Available** or **Taken**. Parent names, emails, phones, students, and notes are **admin-only**.
+
 ---
 
 ## Business rules (must enforce)
@@ -24,6 +26,7 @@ Audience: parents/guardians (phones and desktops). Tone should stay **clean, pro
 | Calendar filter | Only Fridays that are **white (regular student instructional days)** on the official Bentonville West High School **2026–2027** calendar. |
 | Non-student days | Holidays, breaks, Teacher Workday (TWD), Staff Development (SD), Virtual TWD, and any other non-student day are **unavailable**. |
 | School year note | First day of school was **August 11, 2026**; breakfast signups begin **August 21, 2026**. |
+| Public data | Public API/UI must **not** expose PII — only taken vs available. |
 
 Do **not** invent extra Fridays. Only offer the hard-coded list below.
 
@@ -71,7 +74,7 @@ These are the only dates that may appear as signup options:
 
 **Count:** 33 Fridays.
 
-In code, this list lives as `AVAILABLE_DATES` in `index.html`.
+**Source of truth in code:** `AVAILABLE_DATES` in `server.py` (served to the public UI via `GET /api/status`).
 
 ---
 
@@ -85,22 +88,30 @@ In code, this list lives as `AVAILABLE_DATES` in `index.html`.
 | 2027-03-26 | Spring Break |
 | 2027-04-23 | Staff Development |
 
-If a parent asks why a Friday is missing, these are the common explanations inside the signup window.
-
 ---
 
 ## Current tech decisions
 
 | Choice | Decision |
 |--------|----------|
-| Delivery | Single self-contained file: **`index.html`** |
-| Styling | **Tailwind CSS via CDN** (`cdn.tailwindcss.com`) |
-| Logic | **Vanilla JavaScript** only (no React/Vue/build step) |
-| Persistence | **`localStorage`** key: `seminaryBreakfastSignups` |
-| Hosting | Works opened as a file or dropped on any static host / VPS |
-| Secrets | **None** — no API keys, paid services, or accounts required |
+| Backend | **Python 3 + Flask** (`server.py`) |
+| Storage | **`data/signups.json`** on the VPS (not in git) |
+| Public UI | `index.html` — Tailwind CDN, vanilla JS |
+| Admin UI | `admin.html` — password login, spreadsheet-style roster |
+| Hosting target | Teacher’s **VPS** (Python 3.11 available) |
+| Secrets | `.env` with `ADMIN_PASSWORD` + `SECRET_KEY` (never commit) |
 
-### Storage shape
+### Privacy model
+
+| Surface | What is visible |
+|---------|-----------------|
+| Public `/` | Date list; **Available** or **Taken** only |
+| `GET /api/status` | `availableDates` + `takenDates` — **no names** |
+| `POST /api/signup` | Accepts full form; response is `{ ok, date }` only |
+| Admin `/admin` | Full roster after password: parent, student, email, phone, notes |
+| `data/signups.json` | Full records on disk; file permissions + not in git |
+
+### Signup JSON shape (`data/signups.json`)
 
 ```json
 {
@@ -115,18 +126,17 @@ If a parent asks why a Friday is missing, these are the common explanations insi
 }
 ```
 
-- Keys: ISO dates `YYYY-MM-DD`
-- Values: one signup object per claimed Friday
+### API summary
 
-### Data layer separation
-
-In `index.html`, persistence is isolated in a `Storage` object with:
-
-- `getAll()` — all signups
-- `getByDate(dateISO)` — one signup or `null`
-- `claim(dateISO, signup)` — validates + writes; returns `{ ok, signup }` or `{ ok: false, error }`
-
-**UI code should only call `Storage.*`.** When moving to Supabase, Firebase, or a small API on a VPS, replace the body of `Storage` (or reimplement the same surface) and leave the modal/list rendering alone.
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/api/status` | Public | Dates + which are taken |
+| POST | `/api/signup` | Public | Claim a Friday |
+| POST | `/api/admin/login` | Password body | Start admin session |
+| POST | `/api/admin/logout` | Session | End admin session |
+| GET | `/api/admin/me` | Session | Is admin logged in? |
+| GET | `/api/admin/signups` | Admin session | Full roster rows |
+| DELETE | `/api/admin/signups/<date>` | Admin session | Clear a date (cancellation) |
 
 ### Signup form fields
 
@@ -138,64 +148,189 @@ In `index.html`, persistence is isolated in a `Storage` object with:
 | Student’s name | Yes |
 | Notes / what you plan to bring | No |
 
-### UX behaviors
-
-- Chronological card list of every available Friday
-- Readable date labels (e.g. “Friday, August 21, 2026”)
-- Status: green **Available** or muted **Taken by [Parent Name]**
-- **Sign Up** only when available → modal form
-- On submit: save, re-render as taken, success state, no further signup for that date
-- On page load: re-hydrate from `localStorage`
-- Responsive layout (phone-first)
-
----
-
-## How to update available dates later
-
-1. Confirm the new list against the official Bentonville West HS calendar (white student days only; Fridays only).
-2. Update `AVAILABLE_DATES` in `index.html` (add/remove ISO strings; keep sorted).
-3. Update the lists in **this** `agent.md` (available + excluded with reasons).
-4. Optionally update footer copy if the school year range or first day of school changes.
-5. **Do not** auto-generate Fridays from a date range — always maintain an explicit allow-list so holidays/TWD/SD stay out.
-
-Existing signups in `localStorage` for removed dates will remain in storage but will not show in the UI (UI only iterates `AVAILABLE_DATES`). Clean them up only if you add an admin tool.
-
 ---
 
 ## File map
 
 ```
 breakfast_signup/
-├── index.html    # Entire app (HTML + Tailwind CDN + JS + localStorage)
-└── agent.md      # This context document
+├── server.py           # Flask app + AVAILABLE_DATES + JSON storage
+├── index.html          # Public signup page
+├── admin.html          # Password-protected roster
+├── requirements.txt    # flask
+├── .env.example        # Template for secrets
+├── .gitignore
+├── data/
+│   ├── .gitkeep
+│   └── signups.json    # Created at runtime; gitignored
+└── agent.md            # This document
 ```
+
+GitHub: `https://github.com/blaircan/breakfast_signup.git`
+
+---
+
+## How to update available dates later
+
+1. Confirm against the official Bentonville West HS calendar (white student days; Fridays only).
+2. Update `AVAILABLE_DATES` in **`server.py`**.
+3. Update the lists in **this** `agent.md`.
+4. Restart the Flask process on the VPS.
+5. Do **not** auto-generate Fridays from a range.
+
+Signups for removed dates remain in `signups.json` but no longer appear in the UI. Clear them via admin or edit the JSON if needed.
+
+---
+
+## Local development
+
+```bash
+cd breakfast_signup
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux:   source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env   # or: cp .env.example .env
+# Edit .env — set ADMIN_PASSWORD and SECRET_KEY
+python server.py
+```
+
+- Public: http://127.0.0.1:5000/
+- Admin:  http://127.0.0.1:5000/admin
+
+Default if `ADMIN_PASSWORD` unset: `change-me` (prints a warning). Always set a real password on the VPS.
+
+---
+
+## VPS deploy (low-tech checklist)
+
+Do this once on the server (adjust paths/user to match your box).
+
+### 1. Clone and install
+
+```bash
+cd /var/www   # or your preferred app directory
+git clone https://github.com/blaircan/breakfast_signup.git
+cd breakfast_signup
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Secrets
+
+```bash
+cp .env.example .env
+nano .env   # set ADMIN_PASSWORD and SECRET_KEY
+```
+
+Generate a secret key:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Set `SESSION_COOKIE_SECURE=1` when the site is on HTTPS.
+
+### 3. Data directory
+
+```bash
+mkdir -p data
+# Ensure the user that runs Flask can write data/signups.json
+chmod 700 data
+```
+
+### 4. Run behind nginx (recommended)
+
+Keep Flask on localhost only:
+
+```bash
+# .env
+HOST=127.0.0.1
+PORT=5000
+```
+
+Example **systemd** unit `/etc/systemd/system/breakfast-signup.service`:
+
+```ini
+[Unit]
+Description=Seminary Breakfast Signup
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/breakfast_signup
+EnvironmentFile=/var/www/breakfast_signup/.env
+ExecStart=/var/www/breakfast_signup/.venv/bin/python server.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now breakfast-signup
+```
+
+Example **nginx** location (use your real domain):
+
+```nginx
+server {
+    server_name breakfast.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Then obtain TLS (e.g. Certbot) and set `SESSION_COOKIE_SECURE=1`.
+
+### 5. After code updates
+
+```bash
+cd /var/www/breakfast_signup
+git pull
+source .venv/bin/activate
+pip install -r requirements.txt
+sudo systemctl restart breakfast-signup
+```
+
+### 6. Backups
+
+Copy `data/signups.json` periodically (that file is the entire roster).
+
+---
+
+## How the teacher views signups
+
+1. Open `https://your-domain/admin` (bookmark it; not linked from the public page).
+2. Enter `ADMIN_PASSWORD`.
+3. See a line-by-line / spreadsheet-style list of every Friday with parent, student, email, phone, notes.
+4. Use **Clear** if a family cancels so the date opens again.
+5. Use **Refresh** to reload after new signups.
 
 ---
 
 ## Suggested future improvements
 
-These are intentionally **not** built yet. Prioritize when parents need shared state or the teacher needs ops tools.
-
-1. **Shared backend** — Supabase, Firebase, or a tiny API on the teacher’s VPS so signups sync across devices/browsers (localStorage is per-browser only).
-2. **Email notification to the teacher** when someone signs up (or cancels).
-3. **Admin / teacher tools**
-   - Password-protected (or simple secret) page to list all signups with contact info
-   - Clear or reassign a single date (for cancellations)
-   - Export CSV for the year
-4. **Cancel / release flow** for parents (tokenized link or teacher-mediated only).
-5. **Reminders** — optional email a few days before the claimed Friday.
-6. **What to bring guidance** — suggested quantities or allergen notes in the How it works section.
-7. **Offline / PWA** polish if hosting is unreliable — still keep the stack simple.
-8. **ICS calendar download** for the family’s claimed Friday.
-
-When implementing a backend, keep the `Storage` function signatures and the same signup object shape so the UI swap stays small.
+1. Email the teacher on each new signup.
+2. Optional “export CSV” button on admin.
+3. Rate-limit `POST /api/signup` if spam appears.
+4. Production WSGI (gunicorn) instead of Flask’s built-in server for higher traffic (optional for this tiny app).
+5. Two-factor or IP allowlist for `/admin` if desired.
 
 ---
 
 ## Important constraints for agents
 
-- Do **not** require API keys, paid services, or external accounts for the current version.
-- Do **not** invent calendar dates; only use the hard-coded allow-list.
-- Keep the app **immediately usable** by opening `index.html` in a browser or serving it statically.
-- Prefer small, focused changes over rewrites unless the user asks for a backend migration.
-- Preserve the family-friendly, low-friction parent experience.
+- Public surfaces must **never** leak signup PII.
+- Keep `data/signups.json` and `.env` out of git.
+- Do not invent calendar dates; only use the hard-coded allow-list in `server.py`.
+- Prefer small changes; preserve the simple JSON + Flask design unless the user asks for a larger migration.

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seminary Breakfast Signup | Bentonville West</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            seminary: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a5f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .modal-open { overflow: hidden; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-seminary-900 text-white shadow-lg">
+    <div class="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+      <p class="text-seminary-100 text-sm font-medium tracking-wide uppercase mb-2">
+        Early-Morning Seminary · Bentonville West High School
+      </p>
+      <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight">
+        Class Breakfast Signup
+      </h1>
+      <p class="mt-3 text-seminary-100 text-base sm:text-lg max-w-2xl">
+        Parents sign up to bring breakfast for seminary on Fridays.
+        One family per Friday — thank you for supporting our students!
+      </p>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-8 sm:py-10">
+
+    <!-- How it works -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-8">
+      <h2 class="text-lg font-semibold text-seminary-900 mb-3">How it works</h2>
+      <ul class="space-y-2 text-slate-600 text-sm sm:text-base">
+        <li class="flex gap-2">
+          <span class="text-seminary-600 font-bold shrink-0">•</span>
+          <span>Breakfast is only on <strong>Fridays</strong> that are regular student instructional days.</span>
+        </li>
+        <li class="flex gap-2">
+          <span class="text-seminary-600 font-bold shrink-0">•</span>
+          <span><strong>One family per Friday</strong> — once a date is taken, it is no longer available.</span>
+        </li>
+        <li class="flex gap-2">
+          <span class="text-seminary-600 font-bold shrink-0">•</span>
+          <span>Please only sign up if you can follow through. If plans change, contact me so we can free the date for someone else.</span>
+        </li>
+        <li class="flex gap-2">
+          <span class="text-seminary-600 font-bold shrink-0">•</span>
+          <span>School year range: August 21, 2026 → May 14, 2027 (first day of school was August 11; breakfast signups begin August 21).</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Stats bar -->
+    <div class="flex flex-wrap gap-3 mb-6 text-sm">
+      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+        <span class="text-slate-500">Available:</span>
+        <span id="stat-available" class="font-semibold text-emerald-700 ml-1">—</span>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+        <span class="text-slate-500">Taken:</span>
+        <span id="stat-taken" class="font-semibold text-slate-700 ml-1">—</span>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
+        <span class="text-slate-500">Total Fridays:</span>
+        <span id="stat-total" class="font-semibold text-seminary-800 ml-1">—</span>
+      </div>
+    </div>
+
+    <!-- Date list -->
+    <section>
+      <h2 class="text-lg font-semibold text-seminary-900 mb-4">Available Fridays</h2>
+      <div id="date-list" class="grid gap-3 sm:grid-cols-2">
+        <!-- Cards injected by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-4xl mx-auto px-4 py-6 text-sm text-slate-500 leading-relaxed">
+      <p>
+        Available dates are drawn from the
+        <strong class="text-slate-600">Bentonville West High School 2026–2027 calendar</strong>
+        (white / regular student instructional days only). Holidays, breaks, Teacher Workdays (TWD),
+        Staff Development (SD), and Virtual TWD days are not offered.
+      </p>
+      <p class="mt-2">
+        First day of school: August 11, 2026. Breakfast signups begin Friday, August 21, 2026.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Signup Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-close-modal></div>
+    <div class="absolute inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div
+        id="modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        class="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
+      >
+        <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-start justify-between gap-3 rounded-t-2xl">
+          <div>
+            <h3 id="modal-title" class="text-lg font-semibold text-seminary-900">Sign up for breakfast</h3>
+            <p id="modal-date-label" class="text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <button
+            type="button"
+            data-close-modal
+            class="p-2 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            aria-label="Close"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Form -->
+        <form id="signup-form" class="px-5 py-5 space-y-4">
+          <input type="hidden" id="form-date" name="date" />
+
+          <div>
+            <label for="parentName" class="block text-sm font-medium text-slate-700 mb-1">
+              Parent / Guardian Full Name <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="parentName"
+              name="parentName"
+              required
+              autocomplete="name"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
+              placeholder="Your full name"
+            />
+          </div>
+
+          <div>
+            <label for="email" class="block text-sm font-medium text-slate-700 mb-1">
+              Email <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              autocomplete="email"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div>
+            <label for="phone" class="block text-sm font-medium text-slate-700 mb-1">
+              Phone <span class="text-slate-400 font-normal">(optional)</span>
+            </label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              autocomplete="tel"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
+              placeholder="(479) 555-0100"
+            />
+          </div>
+
+          <div>
+            <label for="studentName" class="block text-sm font-medium text-slate-700 mb-1">
+              Student’s Name <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="studentName"
+              name="studentName"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500"
+              placeholder="Your student’s name"
+            />
+          </div>
+
+          <div>
+            <label for="notes" class="block text-sm font-medium text-slate-700 mb-1">
+              Notes / what you plan to bring <span class="text-slate-400 font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="notes"
+              name="notes"
+              rows="3"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:border-seminary-500 resize-y"
+              placeholder="e.g. muffins and orange juice"
+            ></textarea>
+          </div>
+
+          <p id="form-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
+
+          <div class="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+            <button
+              type="button"
+              data-close-modal
+              class="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="submit-btn"
+              class="w-full sm:flex-1 px-4 py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition"
+            >
+              Confirm signup
+            </button>
+          </div>
+        </form>
+
+        <!-- Success state (hidden by default) -->
+        <div id="success-state" class="hidden px-5 py-8 text-center">
+          <div class="mx-auto w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <h4 class="text-lg font-semibold text-seminary-900">You’re signed up!</h4>
+          <p id="success-message" class="mt-2 text-slate-600 text-sm"></p>
+          <button
+            type="button"
+            data-close-modal
+            class="mt-6 px-5 py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 transition"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────────────────────
+    // AVAILABLE DATES (hard-coded — Bentonville West HS 2026–2027
+    // white / regular student instructional Fridays only)
+    // ─────────────────────────────────────────────────────────────
+    const AVAILABLE_DATES = [
+      '2026-08-21',
+      '2026-08-28',
+      '2026-09-04',
+      '2026-09-11',
+      '2026-09-18',
+      '2026-09-25',
+      '2026-10-02',
+      '2026-10-09',
+      '2026-10-23',
+      '2026-10-30',
+      '2026-11-06',
+      '2026-11-13',
+      '2026-11-20',
+      '2026-12-04',
+      '2026-12-11',
+      '2026-12-18',
+      '2027-01-08',
+      '2027-01-15',
+      '2027-01-22',
+      '2027-01-29',
+      '2027-02-05',
+      '2027-02-12',
+      '2027-02-19',
+      '2027-02-26',
+      '2027-03-05',
+      '2027-03-12',
+      '2027-03-19',
+      '2027-04-02',
+      '2027-04-09',
+      '2027-04-16',
+      '2027-04-30',
+      '2027-05-07',
+      '2027-05-14',
+    ];
+
+    // ─────────────────────────────────────────────────────────────
+    // DATA LAYER — localStorage
+    // Swap this module later for Supabase / Firebase / VPS API
+    // without changing UI code. Keep the same function signatures.
+    // Storage shape: { [dateISO]: { parentName, email, phone, studentName, notes, signedUpAt } }
+    // Key: seminaryBreakfastSignups
+    // ─────────────────────────────────────────────────────────────
+    const Storage = (() => {
+      const KEY = 'seminaryBreakfastSignups';
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (!raw) return {};
+          const data = JSON.parse(raw);
+          return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function save(all) {
+        localStorage.setItem(KEY, JSON.stringify(all));
+      }
+
+      /** @returns {Record<string, object>} all signups keyed by date ISO */
+      function getAll() {
+        return load();
+      }
+
+      /** @returns {object|null} signup for date, or null */
+      function getByDate(dateISO) {
+        const all = load();
+        return all[dateISO] || null;
+      }
+
+      /**
+       * Claim a date. Returns { ok: true, signup } or { ok: false, error }.
+       * Enforces one-family-per-date.
+       */
+      function claim(dateISO, signup) {
+        if (!AVAILABLE_DATES.includes(dateISO)) {
+          return { ok: false, error: 'That date is not an available breakfast Friday.' };
+        }
+        const all = load();
+        if (all[dateISO]) {
+          return { ok: false, error: 'This Friday was just claimed by someone else. Please pick another date.' };
+        }
+        const record = {
+          parentName: String(signup.parentName || '').trim(),
+          email: String(signup.email || '').trim(),
+          phone: String(signup.phone || '').trim(),
+          studentName: String(signup.studentName || '').trim(),
+          notes: String(signup.notes || '').trim(),
+          signedUpAt: new Date().toISOString(),
+        };
+        if (!record.parentName || !record.email || !record.studentName) {
+          return { ok: false, error: 'Please fill in all required fields.' };
+        }
+        all[dateISO] = record;
+        save(all);
+        return { ok: true, signup: record };
+      }
+
+      return { getAll, getByDate, claim };
+    })();
+
+    // ─────────────────────────────────────────────────────────────
+    // UI
+    // ─────────────────────────────────────────────────────────────
+    const dateListEl = document.getElementById('date-list');
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const form = document.getElementById('signup-form');
+    const successState = document.getElementById('success-state');
+    const formError = document.getElementById('form-error');
+    const modalDateLabel = document.getElementById('modal-date-label');
+    const formDateInput = document.getElementById('form-date');
+
+    const dateFormatter = new Intl.DateTimeFormat('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'America/Chicago',
+    });
+
+    /** Format YYYY-MM-DD as “Friday, August 21, 2026” (Central) */
+    function formatDate(iso) {
+      // Noon UTC avoids off-by-one near timezone edges for calendar dates
+      const [y, m, d] = iso.split('-').map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      return dateFormatter.format(date);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function updateStats(signups) {
+      const total = AVAILABLE_DATES.length;
+      const taken = AVAILABLE_DATES.filter((d) => signups[d]).length;
+      document.getElementById('stat-total').textContent = String(total);
+      document.getElementById('stat-taken').textContent = String(taken);
+      document.getElementById('stat-available').textContent = String(total - taken);
+    }
+
+    function renderList() {
+      const signups = Storage.getAll();
+      updateStats(signups);
+
+      dateListEl.innerHTML = AVAILABLE_DATES.map((iso) => {
+        const signup = signups[iso];
+        const label = formatDate(iso);
+        if (signup) {
+          return `
+            <article class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 opacity-90">
+              <div class="min-w-0">
+                <p class="font-medium text-slate-800">${escapeHtml(label)}</p>
+                <p class="mt-1 text-sm text-slate-500">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                    Taken by ${escapeHtml(signup.parentName)}
+                  </span>
+                </p>
+              </div>
+              <span class="inline-flex self-start sm:self-center items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-200 text-slate-600">
+                Taken
+              </span>
+            </article>
+          `;
+        }
+        return `
+          <article class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm hover:border-seminary-300 transition">
+            <div class="min-w-0">
+              <p class="font-medium text-slate-800">${escapeHtml(label)}</p>
+              <p class="mt-1 text-sm text-emerald-700">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                  Available
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              data-signup-date="${escapeHtml(iso)}"
+              class="signup-btn inline-flex self-start sm:self-center items-center justify-center px-4 py-2 rounded-lg text-sm font-medium bg-seminary-600 text-white hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition"
+            >
+              Sign Up
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openModal(dateISO) {
+      formDateInput.value = dateISO;
+      modalDateLabel.textContent = formatDate(dateISO);
+      form.reset();
+      formDateInput.value = dateISO;
+      form.classList.remove('hidden');
+      successState.classList.add('hidden');
+      formError.classList.add('hidden');
+      formError.textContent = '';
+      modalBackdrop.classList.remove('hidden');
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      document.getElementById('parentName').focus();
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add('hidden');
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+    }
+
+    function showSuccess(dateISO, parentName) {
+      form.classList.add('hidden');
+      successState.classList.remove('hidden');
+      document.getElementById('success-message').textContent =
+        `${parentName} is signed up for ${formatDate(dateISO)}. Thank you for feeding the class!`;
+    }
+
+    // Event: open signup
+    dateListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-signup-date]');
+      if (!btn) return;
+      const dateISO = btn.getAttribute('data-signup-date');
+      if (Storage.getByDate(dateISO)) {
+        renderList();
+        return;
+      }
+      openModal(dateISO);
+    });
+
+    // Event: close modal
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-modal]')) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // Event: submit form
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      formError.classList.add('hidden');
+
+      const dateISO = formDateInput.value;
+      const payload = {
+        parentName: document.getElementById('parentName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        studentName: document.getElementById('studentName').value,
+        notes: document.getElementById('notes').value,
+      };
+
+      const result = Storage.claim(dateISO, payload);
+      if (!result.ok) {
+        formError.textContent = result.error;
+        formError.classList.remove('hidden');
+        if (result.error.includes('claimed')) {
+          renderList();
+        }
+        return;
+      }
+
+      renderList();
+      showSuccess(dateISO, result.signup.parentName);
+    });
+
+    // Boot
+    renderList();
+  </script>
+</body>
+</html>

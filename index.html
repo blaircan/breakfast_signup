@@ -311,7 +311,7 @@
           if (!res.ok || !data.ok) {
             return {
               ok: false,
-              error: data.error || 'Signup failed. Please try again.',
+              error: data.error || (res.status === 429 ? 'Too many signup attempts. Please try again later.' : 'Signup failed. Please try again.'),
             };
           }
           takenSet.add(dateISO);
@@ -355,9 +355,14 @@
     }
 
     function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
+      const chars = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      };
+      return (str == null ? '' : String(str)).replace(/[&<>"']/g, (c) => chars[c]);
     }
 
     function updateStats(dates, takenCount) {

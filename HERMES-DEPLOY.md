@@ -145,7 +145,7 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/breakfast_signup
 EnvironmentFile=/var/www/breakfast_signup/.env
-ExecStart=/var/www/breakfast_signup/.venv/bin/python server.py
+ExecStart=/var/www/breakfast_signup/.venv/bin/gunicorn --workers 1 --worker-class gthread --threads 4 --bind 127.0.0.1:5001 server:app
 Restart=always
 RestartSec=3
 

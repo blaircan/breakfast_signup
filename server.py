@@ -9,14 +9,18 @@ Admin endpoints require a session after password login.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import secrets
 import threading
+import time
+from collections import OrderedDict, deque
 from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -94,6 +98,8 @@ if not ADMIN_PASSWORD:
     )
 
 app = Flask(__name__, static_folder=None)
+# Only Caddy, on the same host, proxies requests to this localhost-only app.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.secret_key = SECRET_KEY
 # Sessions last until browser closes by default; keep simple for a teacher admin.
 app.config.update(
@@ -105,10 +111,77 @@ app.config.update(
 )
 
 
+class RateLimiter:
+    """Bounded, thread-safe sliding-window limiter for a single worker."""
+
+    def __init__(self, limit: int, window: int, message: str, max_clients: int = 10000):
+        self.limit = limit
+        self.window = window
+        self.message = message
+        self.max_clients = max_clients
+        self.clients = OrderedDict()
+        self.overflow = deque()
+        self.lock = threading.Lock()
+        self.last_cleanup = time.monotonic()
+
+    def _prune(self, entries, now):
+        while entries and entries[0] <= now - self.window:
+            entries.popleft()
+
+    def consume(self):
+        ip = request.remote_addr or "unknown"
+        now = time.monotonic()
+        with self.lock:
+            if now - self.last_cleanup >= 60 or len(self.clients) >= self.max_clients:
+                # Avoid scanning the whole table on every request when it is full.
+                if now - self.last_cleanup >= 1:
+                    for key in list(self.clients):
+                        self._prune(self.clients[key], now)
+                        if not self.clients[key]:
+                            del self.clients[key]
+                    self.last_cleanup = now
+
+            entries = self.clients.get(ip)
+            if entries is None:
+                if len(self.clients) < self.max_clients:
+                    entries = deque()
+                    self.clients[ip] = entries
+                else:
+                    # Shared overflow keeps memory bounded without resetting limits.
+                    entries = self.overflow
+            self._prune(entries, now)
+            if len(entries) >= self.limit:
+                retry = max(1, math.ceil(entries[0] + self.window - now))
+                response = jsonify({"ok": False, "error": self.message})
+                response.headers["Retry-After"] = str(retry)
+                return None, (response, 429)
+            entries.append(now)
+            return (entries, now), None
+
+    def release(self, token):
+        entries, timestamp = token
+        with self.lock:
+            try:
+                entries.remove(timestamp)
+            except ValueError:
+                pass
+
+
+login_limiter = RateLimiter(
+    5, 15 * 60, "Too many failed login attempts. Please try again in 15 minutes."
+)
+signup_limiter = RateLimiter(
+    10, 60 * 60, "Too many signup attempts. Please try again later."
+)
+
+
 def ensure_data_file() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not SIGNUPS_PATH.exists():
         SIGNUPS_PATH.write_text("{}", encoding="utf-8")
+
+
+ensure_data_file()
 
 
 def read_signups() -> dict:
@@ -174,6 +247,9 @@ def api_status():
 @app.post("/api/signup")
 def api_signup():
     """Claim one Friday. Full details written to JSON; response has no extra PII."""
+    _, limited = signup_limiter.consume()
+    if limited is not None:
+        return limited
     body = request.get_json(silent=True) or {}
     date_iso = str(body.get("date") or "").strip()
     parent_name = str(body.get("parentName") or "").strip()
@@ -229,10 +305,21 @@ def api_signup():
 
 @app.post("/api/admin/login")
 def admin_login():
+    # Reserve an attempt atomically so concurrent requests cannot exceed the limit.
+    attempt, limited = login_limiter.consume()
+    if limited is not None:
+        return limited
     body = request.get_json(silent=True) or {}
-    password = str(body.get("password") or "")
-    if not password or not secrets.compare_digest(password, ADMIN_PASSWORD):
+    if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "Incorrect password."}), 401
+    password = str(body.get("password") or "")
+    matches = secrets.compare_digest(
+        password.encode("utf-8", "surrogatepass"),
+        ADMIN_PASSWORD.encode("utf-8", "surrogatepass"),
+    )
+    if not password or not matches:
+        return jsonify({"ok": False, "error": "Incorrect password."}), 401
+    login_limiter.release(attempt)
     session.clear()
     session["admin"] = True
     return jsonify({"ok": True})

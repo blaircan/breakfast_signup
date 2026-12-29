@@ -26,25 +26,9 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 SIGNUPS_PATH = DATA_DIR / "signups.json"
 
-# Bentonville West HS 2026–2027 white student instructional Fridays only.
+# Spring 2027 seminary Fridays, from the Spring 2027 pacing guide.
 # Keep in sync with agent.md when updating.
 AVAILABLE_DATES = [
-    "2026-08-21",
-    "2026-08-28",
-    "2026-09-04",
-    "2026-09-11",
-    "2026-09-18",
-    "2026-09-25",
-    "2026-10-02",
-    "2026-10-09",
-    "2026-10-23",
-    "2026-10-30",
-    "2026-11-06",
-    "2026-11-13",
-    "2026-11-20",
-    "2026-12-04",
-    "2026-12-11",
-    "2026-12-18",
     "2027-01-08",
     "2027-01-15",
     "2027-01-22",
@@ -61,7 +45,6 @@ AVAILABLE_DATES = [
     "2027-04-16",
     "2027-04-30",
     "2027-05-07",
-    "2027-05-14",
 ]
 
 _file_lock = threading.Lock()

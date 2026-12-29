@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Seminary Breakfast Signup | Bentonville West</title>
+  <title>Spring 2027 Seminary Breakfast Signup | Bentonville West</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -27,15 +27,18 @@
   <style>
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     .modal-open { overflow: hidden; }
+    body { line-height: 1.5; }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .wrap-text { overflow-wrap: anywhere; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- Header -->
   <header class="bg-seminary-900 text-white shadow-lg">
-    <div class="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+    <div class="max-w-4xl mx-auto px-4 py-7 sm:py-10">
       <p class="text-seminary-100 text-sm font-medium tracking-wide uppercase mb-2">
-        Early-Morning Seminary · Bentonville West High School
+        Early-Morning Seminary · Bentonville West High School · Spring 2027
       </p>
       <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight">
         Class Breakfast Signup
@@ -47,12 +50,12 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-8 sm:py-10">
+  <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-6 sm:py-10">
 
     <!-- How it works -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-8">
       <h2 class="text-lg font-semibold text-seminary-900 mb-3">How it works</h2>
-      <ul class="space-y-2 text-slate-600 text-sm sm:text-base">
+      <ul class="space-y-2 text-slate-700 text-sm sm:text-base leading-relaxed">
         <li class="flex gap-2">
           <span class="text-seminary-600 font-bold shrink-0">•</span>
           <span>Breakfast is only on <strong>Fridays</strong> that are regular student instructional days.</span>
@@ -67,34 +70,34 @@
         </li>
         <li class="flex gap-2">
           <span class="text-seminary-600 font-bold shrink-0">•</span>
-          <span>School year range: August 21, 2026 → May 14, 2027 (first day of school was August 11; breakfast signups begin August 21).</span>
+          <span>Spring 2027: Friday, January 8 through Friday, May 7.</span>
         </li>
       </ul>
     </section>
 
     <!-- Load error -->
-    <div id="load-error" class="hidden mb-6 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></div>
+    <div id="load-error" role="alert" class="hidden mb-6 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></div>
 
     <!-- Stats bar -->
-    <div class="flex flex-wrap gap-3 mb-6 text-sm">
-      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
-        <span class="text-slate-500">Available:</span>
-        <span id="stat-available" class="font-semibold text-emerald-700 ml-1">—</span>
+    <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-8 text-center sm:text-left">
+      <div class="bg-white border border-slate-200 rounded-xl px-2 py-3 sm:px-4 shadow-sm">
+        <span class="block text-xs sm:text-sm text-slate-600">Available</span>
+        <span id="stat-available" class="block text-xl sm:text-2xl font-semibold text-emerald-700">—</span>
       </div>
-      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
-        <span class="text-slate-500">Taken:</span>
-        <span id="stat-taken" class="font-semibold text-slate-700 ml-1">—</span>
+      <div class="bg-white border border-slate-200 rounded-xl px-2 py-3 sm:px-4 shadow-sm">
+        <span class="block text-xs sm:text-sm text-slate-600">Taken</span>
+        <span id="stat-taken" class="block text-xl sm:text-2xl font-semibold text-slate-700">—</span>
       </div>
-      <div class="bg-white border border-slate-200 rounded-lg px-4 py-2 shadow-sm">
-        <span class="text-slate-500">Total Fridays:</span>
-        <span id="stat-total" class="font-semibold text-seminary-800 ml-1">—</span>
+      <div class="bg-white border border-slate-200 rounded-xl px-2 py-3 sm:px-4 shadow-sm">
+        <span class="block text-xs sm:text-sm text-slate-600">Total Fridays</span>
+        <span id="stat-total" class="block text-xl sm:text-2xl font-semibold text-seminary-800">—</span>
       </div>
     </div>
 
     <!-- Date list -->
     <section>
-      <h2 class="text-lg font-semibold text-seminary-900 mb-4">Available Fridays</h2>
-      <div id="date-list" class="grid gap-3 sm:grid-cols-2">
+      <h2 class="text-xl font-semibold text-seminary-900 mb-5">Breakfast Fridays</h2>
+      <div id="date-list" class="space-y-7">
         <p class="text-slate-500 text-sm col-span-full">Loading dates…</p>
       </div>
     </section>
@@ -105,12 +108,11 @@
     <div class="max-w-4xl mx-auto px-4 py-6 text-sm text-slate-500 leading-relaxed">
       <p>
         Available dates are drawn from the
-        <strong class="text-slate-600">Bentonville West High School 2026–2027 calendar</strong>
-        (white / regular student instructional days only). Holidays, breaks, Teacher Workdays (TWD),
-        Staff Development (SD), and Virtual TWD days are not offered.
+        <strong class="text-slate-600">Spring 2027 seminary calendar</strong>.
+        Days with no school or no seminary, including spring break, are not offered.
       </p>
       <p class="mt-2">
-        First day of school: August 11, 2026. Breakfast signups begin Friday, August 21, 2026.
+        First breakfast: Friday, January 8, 2027. Last breakfast: Friday, May 7, 2027.
       </p>
     </div>
   </footer>
@@ -180,7 +182,7 @@
 
           <div>
             <label for="phone" class="block text-sm font-medium text-slate-700 mb-1">
-              Phone <span class="text-slate-400 font-normal">(optional)</span>
+              Phone <span class="text-slate-500 font-normal">(optional)</span>
             </label>
             <input
               type="tel"
@@ -210,7 +212,7 @@
 
           <div>
             <label for="notes" class="block text-sm font-medium text-slate-700 mb-1">
-              Notes / what you plan to bring <span class="text-slate-400 font-normal">(optional)</span>
+              Notes / what you plan to bring <span class="text-slate-500 font-normal">(optional)</span>
             </label>
             <textarea
               id="notes"
@@ -222,7 +224,7 @@
             ></textarea>
           </div>
 
-          <p id="form-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
+          <p id="form-error" role="alert" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
 
           <div class="flex flex-col-reverse sm:flex-row gap-2 pt-1">
             <button
@@ -354,6 +356,15 @@
       return dateFormatter.format(date);
     }
 
+    function formatMonth(iso) {
+      const [y, m] = iso.split('-').map(Number);
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(y, m - 1, 1, 12)));
+    }
+
     function escapeHtml(str) {
       const chars = {
         '&': '&amp;',
@@ -376,31 +387,24 @@
       const dates = Storage.getAvailableDates();
       let takenCount = 0;
 
-      dateListEl.innerHTML = dates.map((iso) => {
+      const renderDate = (iso) => {
         const taken = Storage.isTaken(iso);
-        if (taken) takenCount += 1;
         const label = formatDate(iso);
         if (taken) {
           // Public only sees that the date is taken — no parent names.
           return `
-            <article class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 opacity-90">
+            <article class="bg-slate-100 border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="font-medium text-slate-800">${escapeHtml(label)}</p>
-                <p class="mt-1 text-sm text-slate-500">
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-                    Taken
-                  </span>
-                </p>
               </div>
-              <span class="inline-flex self-start sm:self-center items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-200 text-slate-600">
+              <span class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-200 text-slate-600">
                 Taken
               </span>
             </article>
           `;
         }
         return `
-          <article class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm hover:border-seminary-300 transition">
+          <article class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 shadow-sm hover:border-seminary-300 transition">
             <div class="min-w-0">
               <p class="font-medium text-slate-800">${escapeHtml(label)}</p>
               <p class="mt-1 text-sm text-emerald-700">
@@ -413,13 +417,39 @@
             <button
               type="button"
               data-signup-date="${escapeHtml(iso)}"
-              class="signup-btn inline-flex self-start sm:self-center items-center justify-center px-4 py-2 rounded-lg text-sm font-medium bg-seminary-600 text-white hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition"
+              class="signup-btn shrink-0 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg text-sm font-medium bg-seminary-600 text-white hover:bg-seminary-700 focus:outline-none focus:ring-2 focus:ring-seminary-500 focus:ring-offset-2 transition"
             >
               Sign Up
             </button>
           </article>
         `;
-      }).join('');
+
+      };
+      takenCount = dates.filter((iso) => Storage.isTaken(iso)).length;
+      const months = new Map();
+      dates.forEach((iso) => {
+        const key = iso.slice(0, 7);
+        if (!months.has(key)) months.set(key, []);
+        months.get(key).push(iso);
+      });
+      dateListEl.innerHTML = dates.length ? '' : '<p class="text-slate-600 text-sm">No breakfast dates are currently listed.</p>';
+      months.forEach((monthDates) => {
+        const section = document.createElement('section');
+        const heading = document.createElement('div');
+        heading.className = 'flex items-baseline justify-between gap-3 border-b border-slate-200 pb-2 mb-3';
+        const title = document.createElement('h3');
+        title.className = 'text-lg font-semibold text-seminary-900';
+        title.textContent = formatMonth(monthDates[0]);
+        const count = document.createElement('span');
+        count.className = 'text-sm text-slate-600';
+        count.textContent = String(monthDates.filter((iso) => !Storage.isTaken(iso)).length) + ' available';
+        heading.append(title, count);
+        const grid = document.createElement('div');
+        grid.className = 'grid gap-3 sm:grid-cols-2';
+        grid.innerHTML = monthDates.map(renderDate).join('');
+        section.append(heading, grid);
+        dateListEl.append(section);
+      });
 
       updateStats(dates, takenCount);
     }

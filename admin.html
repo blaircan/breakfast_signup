@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin · Seminary Breakfast Signup</title>
+  <title>Admin · Spring 2027 Seminary Breakfast Signup</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -22,6 +22,9 @@
   </script>
   <style>
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { line-height: 1.5; }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .wrap-text { overflow-wrap: anywhere; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -32,7 +35,7 @@
       <p class="text-xs font-medium uppercase tracking-wide text-slate-500 mb-1">Private</p>
       <h1 class="text-xl font-bold text-seminary-900">Admin login</h1>
       <p class="mt-2 text-sm text-slate-500">
-        View who signed up for each Friday. Not linked from the public page.
+        View who signed up for each Friday in Spring 2027. Not linked from the public page.
       </p>
       <form id="login-form" class="mt-6 space-y-4">
         <div>
@@ -46,7 +49,7 @@
             placeholder="Admin password"
           />
         </div>
-        <p id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
+        <p id="login-error" role="alert" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></p>
         <button
           type="submit"
           class="w-full py-2.5 rounded-lg bg-seminary-600 text-white font-medium hover:bg-seminary-700 transition"
@@ -65,7 +68,7 @@
     <header class="bg-seminary-900 text-white">
       <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p class="text-sm text-blue-100">Seminary Breakfast · Bentonville West</p>
+          <p class="text-sm text-blue-100">Seminary Breakfast · Bentonville West · Spring 2027</p>
           <h1 class="text-xl sm:text-2xl font-bold">Signup roster</h1>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -103,7 +106,7 @@
         </div>
       </div>
 
-      <p id="dash-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></p>
+      <p id="dash-error" role="alert" class="hidden text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-4 py-3"></p>
       <p id="dash-msg" class="hidden text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-4 py-3"></p>
 
       <!-- Desktop / wide table -->
@@ -153,6 +156,15 @@
     function formatDate(iso) {
       const [y, m, d] = iso.split('-').map(Number);
       return dateFormatter.format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+    }
+
+    function formatMonth(iso) {
+      const [y, m] = iso.split('-').map(Number);
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(y, m - 1, 1, 12)));
     }
 
     function escapeHtml(str) {
@@ -212,7 +224,11 @@
       document.getElementById('stat-taken').textContent = String(taken);
       document.getElementById('stat-available').textContent = String(total - taken);
 
+      let tableMonth = '';
       tableBody.innerHTML = rows.map((r) => {
+        const showMonth = r.date.slice(0, 7) !== tableMonth;
+        tableMonth = r.date.slice(0, 7);
+        const monthHeading = showMonth ? '<tr><th colspan="8" scope="rowgroup" class="px-4 py-2.5 bg-seminary-50 text-seminary-900 font-semibold">' + escapeHtml(formatMonth(r.date)) + '</th></tr>' : '';
         const isTaken = r.status === 'taken';
         const statusBadge = isTaken
           ? '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700">Taken</span>'
@@ -221,26 +237,30 @@
           ? `<button type="button" data-clear="${escapeHtml(r.date)}" class="text-red-600 hover:text-red-800 font-medium text-xs">Clear</button>`
           : '<span class="text-slate-300">—</span>';
         const rowBg = isTaken ? 'bg-white' : 'bg-slate-50/60';
-        return `
+        return monthHeading + `
           <tr class="${rowBg}">
             <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(formatDate(r.date))}</td>
             <td class="px-4 py-3">${statusBadge}</td>
             <td class="px-4 py-3">${escapeHtml(r.parentName) || '—'}</td>
             <td class="px-4 py-3">${escapeHtml(r.studentName) || '—'}</td>
             <td class="px-4 py-3">
-              ${r.email ? `<a class="text-seminary-600 hover:underline" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>` : '—'}
+              ${r.email ? `<a class="text-seminary-600 hover:underline wrap-text" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>` : '—'}
             </td>
             <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(r.phone) || '—'}</td>
-            <td class="px-4 py-3 max-w-xs truncate" title="${escapeHtml(r.notes)}">${escapeHtml(r.notes) || '—'}</td>
+            <td class="px-4 py-3 max-w-xs whitespace-pre-line wrap-text" title="${escapeHtml(r.notes)}">${escapeHtml(r.notes) || '—'}</td>
             <td class="px-4 py-3 text-right">${clearBtn}</td>
           </tr>
         `;
       }).join('');
 
+      let cardMonth = '';
       cardList.innerHTML = rows.map((r) => {
+        const showMonth = r.date.slice(0, 7) !== cardMonth;
+        cardMonth = r.date.slice(0, 7);
+        const monthHeading = showMonth ? '<h2 class="pt-3 text-lg font-semibold text-seminary-900">' + escapeHtml(formatMonth(r.date)) + '</h2>' : '';
         const isTaken = r.status === 'taken';
         if (!isTaken) {
-          return `
+          return monthHeading + `
             <article class="bg-white border border-slate-200 rounded-xl p-4">
               <div class="flex items-start justify-between gap-2">
                 <p class="font-medium">${escapeHtml(formatDate(r.date))}</p>
@@ -249,24 +269,24 @@
             </article>
           `;
         }
-        return `
+        return monthHeading + `
           <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <p class="font-medium">${escapeHtml(formatDate(r.date))}</p>
               <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Taken</span>
             </div>
-            <dl class="text-sm space-y-1 text-slate-600">
-              <div><span class="text-slate-400">Parent:</span> ${escapeHtml(r.parentName) || '—'}</div>
-              <div><span class="text-slate-400">Student:</span> ${escapeHtml(r.studentName) || '—'}</div>
-              <div><span class="text-slate-400">Email:</span> ${
+            <dl class="text-sm space-y-2 text-slate-700 wrap-text">
+              <div><span class="text-slate-600 font-medium">Parent:</span> ${escapeHtml(r.parentName) || '—'}</div>
+              <div><span class="text-slate-600 font-medium">Student:</span> ${escapeHtml(r.studentName) || '—'}</div>
+              <div><span class="text-slate-600 font-medium">Email:</span> ${
                 r.email
                   ? `<a class="text-seminary-600" href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a>`
                   : '—'
               }</div>
-              <div><span class="text-slate-400">Phone:</span> ${escapeHtml(r.phone) || '—'}</div>
-              <div><span class="text-slate-400">Notes:</span> ${escapeHtml(r.notes) || '—'}</div>
+              <div><span class="text-slate-600 font-medium">Phone:</span> ${escapeHtml(r.phone) || '—'}</div>
+              <div><span class="text-slate-600 font-medium">Notes:</span> ${escapeHtml(r.notes) || '—'}</div>
             </dl>
-            <button type="button" data-clear="${escapeHtml(r.date)}" class="mt-1 text-sm text-red-600 font-medium">
+            <button type="button" data-clear="${escapeHtml(r.date)}" class="mt-1 min-h-[40px] text-sm text-red-700 font-medium">
               Clear this date
             </button>
           </article>
